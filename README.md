@@ -81,7 +81,8 @@ to rebuild from when there is no provenance), `--registry <url>` to select the r
 (default `NPM_TOKEN`, `NODE_AUTH_TOKEN` or `.npmrc`), `--node <major>` / `--image <image>` /
 `--build-command <cmd>` to override the build plan, `--memory <size>` for the container
 memory limit (default `4g`; big TypeScript builds may need more), `--json` for the full report on
-stdout, `--report <path>` to also write the JSON report to a file (the path is taken as given and
+stdout (or `--format json`; `--format markdown` prints the Action's Markdown report instead,
+without the run link), `--report <path>` to also write the JSON report to a file (the path is taken as given and
 parent directories are created; fields are described in [docs/json-report.md](./docs/json-report.md)),
 `--patch-lines <n>` to choose how many diff lines to show per changed file in the text report
 (default `40`; `0` for none), `--offline` to skip refreshing the Sigstore trust root, `--quiet` to suppress progress on

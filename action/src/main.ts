@@ -2,12 +2,13 @@ import {
   type CheckReport,
   ExitCode,
   formatReport,
+  renderMarkdown,
   type runCheck,
   sortFindings,
   ToolError,
 } from "@releaseproof/core";
 import { type ActionContext, type ActionInputs, type GetInput, parseInputs } from "./inputs.js";
-import { issueTitle, renderMarkdown, renderToolErrorMarkdown } from "./report.js";
+import { issueTitle, renderToolErrorMarkdown } from "./report.js";
 
 /** Everything the action touches outside pure computation. Faked in tests. */
 export interface ActionIo {
