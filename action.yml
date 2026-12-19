@@ -58,10 +58,10 @@ inputs:
   report-path:
     description: Where to write the full JSON report, relative to the workspace.
     required: false
+    default: releaseproof-report.json
   badge-path:
     description: Where to write a shields.io endpoint badge JSON with the verdict, relative to the workspace. Empty (the default) writes no badge file.
     required: false
-    default: releaseproof-report.json
   token:
     description: Token used only to open the issue.
     required: false

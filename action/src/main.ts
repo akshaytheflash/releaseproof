@@ -2,6 +2,7 @@ import {
   type CheckReport,
   ExitCode,
   formatReport,
+  renderMarkdown,
   type runCheck,
   sortFindings,
   ToolError,
@@ -10,7 +11,6 @@ import { type ActionContext, type ActionInputs, type GetInput, parseInputs } fro
 import {
   issueTitle,
   renderBadge,
-  renderMarkdown,
   renderToolErrorBadge,
   renderToolErrorMarkdown,
 } from "./report.js";

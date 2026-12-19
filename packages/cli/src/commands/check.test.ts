@@ -136,6 +136,85 @@ describe("runCheckCommand", () => {
   });
 });
 
+describe("runCheckCommand with --format", () => {
+  it("prints the Markdown report without a run link and keeps package text fenced", async () => {
+    const report = fakeReport(1);
+    report.verdict.summary = "saw ``` @mention in a path";
+    const runCheck = vi.fn(async () => report);
+    const { out, io: streams } = io();
+    const code = await runCheckCommand("x@1.0.0", { format: "markdown" }, streams, { runCheck });
+    expect(code).toBe(1);
+    const text = out.join("");
+    expect(text).toContain("## ⚠️ COULD NOT VERIFY");
+    expect(text).toContain("````text");
+    expect(text).not.toContain("Workflow run:");
+    expect(text).not.toContain("\u001b[");
+  });
+
+  it("treats --format json and --json as the same, and rejects them together with different values", async () => {
+    const runCheck = vi.fn(async () => fakeReport(0));
+    const asFormat = io();
+    expect(
+      await runCheckCommand("x@1.0.0", { format: "json", quiet: true }, asFormat.io, { runCheck }),
+    ).toBe(0);
+    expect(JSON.parse(asFormat.out.join(""))).toMatchObject({
+      verdict: { status: "could-not-verify", exitCode: 0 },
+    });
+
+    const callsBefore = runCheck.mock.calls.length;
+    const conflict = io();
+    expect(
+      await runCheckCommand("x@1.0.0", { json: true, format: "markdown" }, conflict.io, {
+        runCheck,
+      }),
+    ).toBe(2);
+    expect(conflict.err.join("")).toMatch(/--json and --format markdown disagree/);
+    // With --json set, usage errors still emit the one JSON error object on stdout.
+    expect(JSON.parse(conflict.out.join(""))).toEqual({
+      error: { message: "--json and --format markdown disagree; pass only one of them" },
+    });
+    expect(runCheck.mock.calls.length).toBe(callsBefore);
+
+    const invalid = io();
+    expect(await runCheckCommand("x@1.0.0", { format: "yaml" }, invalid.io, { runCheck })).toBe(2);
+    expect(invalid.err.join("")).toMatch(/--format expects text, markdown or json/);
+    expect(runCheck.mock.calls.length).toBe(callsBefore);
+  });
+
+  it("keeps writing JSON to --report and prints one error object for --format json failures", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "releaseproof-format-"));
+    try {
+      const reportPath = path.join(dir, "report.json");
+      const expected = fakeReport(0);
+      const runCheck = vi.fn(async () => expected);
+      const withReport = io();
+      expect(
+        await runCheckCommand(
+          "x@1.0.0",
+          { format: "markdown", report: reportPath, quiet: true },
+          withReport.io,
+          { runCheck },
+        ),
+      ).toBe(0);
+      expect(withReport.out.join("")).toContain("## ⚠️ COULD NOT VERIFY");
+      expect(readFileSync(reportPath, "utf8")).toBe(`${JSON.stringify(expected, null, 2)}\n`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+
+    const failing = vi.fn(async () => {
+      throw new ToolError("Docker is not available");
+    });
+    const streams = io();
+    expect(
+      await runCheckCommand("x@1.0.0", { format: "json" }, streams.io, { runCheck: failing }),
+    ).toBe(2);
+    expect(JSON.parse(streams.out.join(""))).toEqual({
+      error: { message: "Docker is not available" },
+    });
+  });
+});
+
 describe("runCheckCommand with --image", () => {
   it.each(["--privileged", "node:", "node:22\n", "node\0", ""])(
     "rejects %j before running a check",

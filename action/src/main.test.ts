@@ -207,6 +207,8 @@ describe("runAction", () => {
     });
     await runAction(actionIo);
     expect(JSON.parse(io.files["badge.json"] ?? "{}")).toEqual({
+      schemaVersion: 1,
+      label: "releaseproof",
       message: "error",
       color: "lightgrey",
     });

@@ -314,7 +314,12 @@ describe("renderBadge", () => {
       message: "matches source",
       color: "brightgreen",
     });
-    expect(renderToolErrorBadge()).toEqual({ message: "error", color: "lightgrey" });
+    expect(renderToolErrorBadge()).toEqual({
+      schemaVersion: 1,
+      label: "releaseproof",
+      message: "error",
+      color: "lightgrey",
+    });
   });
 });
 

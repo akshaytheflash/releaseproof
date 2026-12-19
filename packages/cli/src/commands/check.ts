@@ -8,6 +8,7 @@ import {
   formatReport,
   parseMemoryLimit,
   parseNodeMajorOption,
+  renderMarkdown,
   runCheck,
   ToolError,
   validateImageReference,
@@ -29,6 +30,7 @@ export interface CheckCommandOptions {
   rekor?: boolean | undefined;
   keepVolume?: boolean | undefined;
   json?: boolean | undefined;
+  format?: string | undefined;
   report?: string | undefined;
   patchLines?: string | undefined;
   quiet?: boolean | undefined;
@@ -48,6 +50,20 @@ function colorVerdictLine(text: string, status: CheckReport["verdict"]["status"]
   const color =
     status === "matches-source" ? "green" : status === "differs-from-source" ? "red" : "yellow";
   return text.replace(/^Verdict:.*$/m, (line) => styleText(color, line, { validateStream: false }));
+}
+
+type ReportFormat = "text" | "markdown" | "json";
+
+/** `--format` resolution: `--json` is an alias for `--format json`; the two together with different values is a usage error. */
+function resolveFormat(options: CheckCommandOptions): ReportFormat {
+  const format = options.format;
+  if (format !== undefined && format !== "text" && format !== "markdown" && format !== "json") {
+    throw new ToolError(`--format expects text, markdown or json, got ${JSON.stringify(format)}`);
+  }
+  if (options.json && format !== undefined && format !== "json") {
+    throw new ToolError(`--json and --format ${format} disagree; pass only one of them`);
+  }
+  return format ?? (options.json ? "json" : "text");
 }
 
 function parsePatchLines(value: string | undefined): number | undefined {
@@ -131,6 +147,7 @@ export async function runCheckCommand(
   }
   try {
     const maxPatchLines = parsePatchLines(options.patchLines);
+    const format = resolveFormat(options);
     const reportPath = validateReportPath(options.report);
     const report = await deps.runCheck({
       spec,
@@ -150,26 +167,30 @@ export async function runCheckCommand(
       log: options.quiet ? undefined : (line) => io.stderr(`… ${line}\n`),
     });
     const jsonReport =
-      options.json || reportPath !== undefined ? `${JSON.stringify(report, null, 2)}\n` : undefined;
+      format === "json" || reportPath !== undefined
+        ? `${JSON.stringify(report, null, 2)}\n`
+        : undefined;
     if (reportPath !== undefined && jsonReport !== undefined) {
       writeReportFile(reportPath, jsonReport);
     }
+    const plainTextReport = formatReport(
+      report,
+      maxPatchLines === undefined ? {} : { maxPatchLines },
+    );
     const textReport =
-      options.json && jsonReport !== undefined
+      format === "json" && jsonReport !== undefined
         ? jsonReport
-        : (() => {
-            const formatted = formatReport(
-              report,
-              maxPatchLines === undefined ? {} : { maxPatchLines },
-            );
-            return io.color ? colorVerdictLine(formatted, report.verdict.status) : formatted;
-          })();
+        : format === "markdown"
+          ? renderMarkdown(report, plainTextReport)
+          : io.color
+            ? colorVerdictLine(plainTextReport, report.verdict.status)
+            : plainTextReport;
     io.stdout(textReport);
     return report.verdict.exitCode;
   } catch (error) {
     if (error instanceof ToolError) {
       io.stderr(`error: ${error.message}\n`);
-      if (options.json) {
+      if (options.json || options.format === "json") {
         // A script piping stdout to jq still gets one JSON object; the `error` key
         // tells it apart from a report. See docs/json-report.md.
         io.stdout(`${JSON.stringify({ error: { message: error.message } }, null, 2)}\n`);

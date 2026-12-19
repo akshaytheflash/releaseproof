@@ -41,7 +41,11 @@ export function createProgram(): Command {
       "skip looking up a staged version's provenance in the Rekor transparency log (the lookup sends Rekor the tarball's SHA-512)",
     )
     .option("--keep-volume", "keep the Docker volume after the run, for debugging")
-    .option("--json", "print the full report as JSON")
+    .option("--json", "print the full report as JSON (alias for --format json)")
+    .option(
+      "--format <format>",
+      "output format: text (default), markdown (the Action's job-summary report, without the run link) or json",
+    )
     .option(
       "--report <path>",
       "write the full JSON report to <path> alongside stdout (path is taken as given)",
