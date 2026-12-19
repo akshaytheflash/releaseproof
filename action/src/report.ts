@@ -33,6 +33,64 @@ const HEADINGS = {
   "could-not-verify": "⚠️ COULD NOT VERIFY",
 } as const;
 
+/** A shields.io endpoint-format badge (https://shields.io/badges/endpoint-badge). */
+export interface ShieldsBadge {
+  schemaVersion: 1;
+  label: string;
+  message: string;
+  color: string;
+}
+
+/**
+ * The version to show on a badge: only a version that `parseSpec` accepts in
+ * a `name@version` pair, so the message can never carry characters from an
+ * untrusted registry response. Undefined (badge without a version) otherwise.
+ */
+function badgeVersion(report: CheckReport): string | undefined {
+  try {
+    return parseSpec(`${report.package.name}@${report.package.version}`).version;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Badge JSON for a completed check, keyed by verdict. */
+export function renderBadge(report: CheckReport): ShieldsBadge {
+  const version = badgeVersion(report);
+  const suffix = version ? ` ${version}` : "";
+  switch (report.verdict.status) {
+    case "matches-source":
+      return {
+        schemaVersion: 1,
+        label: "releaseproof",
+        message: `matches source${suffix}`,
+        color: "brightgreen",
+      };
+    case "differs-from-source":
+      return {
+        schemaVersion: 1,
+        label: "releaseproof",
+        message: `differs from source${suffix}`,
+        color: "red",
+      };
+    case "could-not-verify":
+      return {
+        schemaVersion: 1,
+        label: "releaseproof",
+        message: `could not verify${suffix}`,
+        color: "lightgrey",
+      };
+  }
+}
+
+/**
+ * Badge JSON when the check itself could not run. Deliberately not green, so
+ * a stale passing badge can never survive a broken run.
+ */
+export function renderToolErrorBadge(): { message: string; color: string } {
+  return { message: "error", color: "lightgrey" };
+}
+
 export const RULES_URL = "https://ujjwalv01.github.io/releaseproof/rules.html";
 const KEBAB_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 

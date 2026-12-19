@@ -128,6 +128,14 @@ is not. The action refuses to run on `pull_request_target`. All inputs are docum
 [action.yml](./action.yml); the security reasoning in
 [docs/design-action.md](./docs/design-action.md).
 
+Set `badge-path` (for example `badge-path: badges/releaseproof.json`) to also write a
+[shields.io endpoint badge](https://shields.io/badges/endpoint-badge) JSON with the verdict —
+`matches source <version>` in green, `differs from source <version>` in red, or
+`could not verify <version>` in grey, and a grey `error` badge when the check itself fails, so
+a stale green badge is never left behind. The action only writes the file; commit or publish
+it however you like (GitHub Pages, a gist, an artifact) and point a shield at it, for example
+`https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/<owner>/<repo>/<branch>/badges/releaseproof.json`.
+
 ## Packages
 
 | Package | What it is |

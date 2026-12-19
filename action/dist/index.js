@@ -75818,6 +75818,12 @@ function parseInputs(getInput2, context4) {
       `Input "report-path" must be a relative path inside the workspace, got "${reportPath}"`
     );
   }
+  const badgePathInput = getInput2("badge-path").trim();
+  if (badgePathInput && (path11.isAbsolute(badgePathInput) || badgePathInput.split(/[\\/]/).includes(".."))) {
+    throw new ToolError(
+      `Input "badge-path" must be a relative path inside the workspace, got "${badgePathInput}"`
+    );
+  }
   return {
     spec,
     stageId: stageInput || void 0,
@@ -75833,6 +75839,7 @@ function parseInputs(getInput2, context4) {
     createIssue: createIssueInput === "true",
     issueLabels: getInput2("issue-labels").split(",").map((label) => label.trim()).filter((label) => label !== ""),
     reportPath,
+    badgePath: badgePathInput || void 0,
     token: getInput2("token")
   };
 }
@@ -75855,6 +75862,43 @@ var HEADINGS = {
   "differs-from-source": "\u{1F6A8} DIFFERS FROM SOURCE",
   "could-not-verify": "\u26A0\uFE0F COULD NOT VERIFY"
 };
+function badgeVersion(report) {
+  try {
+    return parseSpec(`${report.package.name}@${report.package.version}`).version;
+  } catch {
+    return void 0;
+  }
+}
+function renderBadge(report) {
+  const version = badgeVersion(report);
+  const suffix = version ? ` ${version}` : "";
+  switch (report.verdict.status) {
+    case "matches-source":
+      return {
+        schemaVersion: 1,
+        label: "releaseproof",
+        message: `matches source${suffix}`,
+        color: "brightgreen"
+      };
+    case "differs-from-source":
+      return {
+        schemaVersion: 1,
+        label: "releaseproof",
+        message: `differs from source${suffix}`,
+        color: "red"
+      };
+    case "could-not-verify":
+      return {
+        schemaVersion: 1,
+        label: "releaseproof",
+        message: `could not verify${suffix}`,
+        color: "lightgrey"
+      };
+  }
+}
+function renderToolErrorBadge() {
+  return { message: "error", color: "lightgrey" };
+}
 var RULES_URL = "https://ujjwalv01.github.io/releaseproof/rules.html";
 var KEBAB_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 function ruleUrl(id) {
@@ -76051,6 +76095,10 @@ async function runAction(io2) {
       io2.setOutput("summary", error2.message);
       const markdown2 = renderToolErrorMarkdown(error2.message, { runUrl: io2.context.runUrl });
       await io2.writeSummary(markdown2);
+      if (inputs.badgePath) {
+        io2.writeFile(inputs.badgePath, `${JSON.stringify(renderToolErrorBadge(), null, 2)}
+`);
+      }
       if (inputs.createIssue) {
         await reportIssue(io2, {
           token: inputs.token,
@@ -76067,6 +76115,10 @@ async function runAction(io2) {
   const text = formatReport(report);
   io2.writeFile(inputs.reportPath, `${JSON.stringify(report, null, 2)}
 `);
+  if (inputs.badgePath) {
+    io2.writeFile(inputs.badgePath, `${JSON.stringify(renderBadge(report), null, 2)}
+`);
+  }
   io2.setOutput("verdict", report.verdict.status);
   io2.setOutput("exit-code", String(report.verdict.exitCode));
   io2.setOutput("summary", report.verdict.summary);

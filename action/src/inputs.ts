@@ -27,6 +27,7 @@ export interface ActionInputs {
   createIssue: boolean;
   issueLabels: string[];
   reportPath: string;
+  badgePath: string | undefined;
   token: string;
 }
 
@@ -142,6 +143,15 @@ export function parseInputs(getInput: GetInput, context: ActionContext): ActionI
       `Input "report-path" must be a relative path inside the workspace, got "${reportPath}"`,
     );
   }
+  const badgePathInput = getInput("badge-path").trim();
+  if (
+    badgePathInput &&
+    (path.isAbsolute(badgePathInput) || badgePathInput.split(/[\\/]/).includes(".."))
+  ) {
+    throw new ToolError(
+      `Input "badge-path" must be a relative path inside the workspace, got "${badgePathInput}"`,
+    );
+  }
 
   return {
     spec,
@@ -161,6 +171,7 @@ export function parseInputs(getInput: GetInput, context: ActionContext): ActionI
       .map((label) => label.trim())
       .filter((label) => label !== ""),
     reportPath,
+    badgePath: badgePathInput || undefined,
     token: getInput("token"),
   };
 }

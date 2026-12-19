@@ -5,7 +5,9 @@ import {
   ISSUE_BODY_LIMIT,
   issueTitle,
   RULES_URL,
+  renderBadge,
   renderMarkdown,
+  renderToolErrorBadge,
   SUMMARY_LIMIT,
 } from "./report.js";
 
@@ -300,6 +302,20 @@ describe("renderMarkdown", () => {
       expect(md.trimEnd().endsWith('"safe".')).toBe(true);
     },
   );
+});
+
+describe("renderBadge", () => {
+  it("omits the version unless name@version passes parseSpec", () => {
+    const malformed = report("matches-source", 0);
+    malformed.package.version = "1.0.0; rm -rf /";
+    expect(renderBadge(malformed)).toEqual({
+      schemaVersion: 1,
+      label: "releaseproof",
+      message: "matches source",
+      color: "brightgreen",
+    });
+    expect(renderToolErrorBadge()).toEqual({ message: "error", color: "lightgrey" });
+  });
 });
 
 describe("issueTitle", () => {

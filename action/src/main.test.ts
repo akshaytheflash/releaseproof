@@ -175,6 +175,44 @@ describe("runAction", () => {
     expect(io.issues).toEqual([]);
   });
 
+  it.each([
+    ["matches-source", 0, "matches source 1.2.3", "brightgreen"],
+    ["differs-from-source", 1, "differs from source 1.2.3", "red"],
+    ["could-not-verify", 2, "could not verify 1.2.3", "lightgrey"],
+  ] as const)(
+    "writes the badge for verdict %s when badge-path is set",
+    async (status, exitCode, message, color) => {
+      const { io, actionIo } = fakeIo({ "badge-path": "badge.json" }, async () =>
+        reportWith(status, exitCode),
+      );
+      await runAction(actionIo);
+      expect(JSON.parse(io.files["badge.json"] ?? "{}")).toEqual({
+        schemaVersion: 1,
+        label: "releaseproof",
+        message,
+        color,
+      });
+    },
+  );
+
+  it("writes no badge file when badge-path is unset", async () => {
+    const { io, actionIo } = fakeIo({}, async () => reportWith("matches-source", 0));
+    await runAction(actionIo);
+    expect(Object.keys(io.files)).toEqual(["releaseproof-report.json"]);
+  });
+
+  it("writes the error badge when the check itself fails", async () => {
+    const { io, actionIo } = fakeIo({ "badge-path": "badge.json" }, async () => {
+      throw new ToolError("registry unreachable");
+    });
+    await runAction(actionIo);
+    expect(JSON.parse(io.files["badge.json"] ?? "{}")).toEqual({
+      message: "error",
+      color: "lightgrey",
+    });
+    expect(io.failures).toEqual(["could not verify: registry unreachable"]);
+  });
+
   it("sets findings count and highest-severity from sorted findings", async () => {
     const report = reportWith("differs-from-source", 1);
     report.verdict.findings = [

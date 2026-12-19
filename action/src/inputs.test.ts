@@ -80,6 +80,7 @@ describe("parseInputs", () => {
         "create-issue": "TRUE",
         "issue-labels": "security, releaseproof ,",
         "report-path": "out/report.json",
+        "badge-path": "badges/releaseproof.json",
         repo: "https://github.com/o/r.git/",
       }),
       context(),
@@ -91,6 +92,7 @@ describe("parseInputs", () => {
       createIssue: true,
       issueLabels: ["security", "releaseproof"],
       reportPath: "out/report.json",
+      badgePath: "badges/releaseproof.json",
       repository: "https://github.com/o/r",
     });
     expect(() => parseInputs(inputs({ version: "latest" }), context())).toThrow(/exact version/);
@@ -128,6 +130,8 @@ describe("parseInputs", () => {
       [{ rekor: "sometimes" }, /Input "rekor" must be true or false/],
       [{ "report-path": "../escape.json" }, /relative path inside the workspace/],
       [{ "report-path": "/tmp/x.json" }, /relative path inside the workspace/],
+      [{ "badge-path": "../escape.json" }, /"badge-path" must be a relative path/],
+      [{ "badge-path": "/tmp/badge.json" }, /"badge-path" must be a relative path/],
     ];
     for (const [values, message] of bad) {
       expect(() => parseInputs(inputs(values), context()), JSON.stringify(values)).toThrow(message);

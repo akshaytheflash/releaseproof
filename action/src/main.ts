@@ -7,7 +7,13 @@ import {
   ToolError,
 } from "@releaseproof/core";
 import { type ActionContext, type ActionInputs, type GetInput, parseInputs } from "./inputs.js";
-import { issueTitle, renderMarkdown, renderToolErrorMarkdown } from "./report.js";
+import {
+  issueTitle,
+  renderBadge,
+  renderMarkdown,
+  renderToolErrorBadge,
+  renderToolErrorMarkdown,
+} from "./report.js";
 
 /** Everything the action touches outside pure computation. Faked in tests. */
 export interface ActionIo {
@@ -146,6 +152,9 @@ export async function runAction(io: ActionIo): Promise<void> {
       io.setOutput("summary", error.message);
       const markdown = renderToolErrorMarkdown(error.message, { runUrl: io.context.runUrl });
       await io.writeSummary(markdown);
+      if (inputs.badgePath) {
+        io.writeFile(inputs.badgePath, `${JSON.stringify(renderToolErrorBadge(), null, 2)}\n`);
+      }
       if (inputs.createIssue) {
         await reportIssue(io, {
           token: inputs.token,
@@ -162,6 +171,9 @@ export async function runAction(io: ActionIo): Promise<void> {
 
   const text = formatReport(report);
   io.writeFile(inputs.reportPath, `${JSON.stringify(report, null, 2)}\n`);
+  if (inputs.badgePath) {
+    io.writeFile(inputs.badgePath, `${JSON.stringify(renderBadge(report), null, 2)}\n`);
+  }
   io.setOutput("verdict", report.verdict.status);
   io.setOutput("exit-code", String(report.verdict.exitCode));
   io.setOutput("summary", report.verdict.summary);
